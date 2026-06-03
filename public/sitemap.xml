@@ -3,16 +3,25 @@
   xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>http://localhost:1313/posts/</loc>
-    <lastmod>2026-06-01T12:10:00+08:00</lastmod>
+    <lastmod>2026-06-04T00:44:36+08:00</lastmod>
   </url><url>
     <loc>http://localhost:1313/</loc>
-    <lastmod>2026-06-01T12:10:00+08:00</lastmod>
+    <lastmod>2026-06-04T00:44:36+08:00</lastmod>
   </url><url>
     <loc>http://localhost:1313/categories/</loc>
-    <lastmod>2026-06-01T12:10:00+08:00</lastmod>
+    <lastmod>2026-06-04T00:44:36+08:00</lastmod>
   </url><url>
     <loc>http://localhost:1313/tags/</loc>
-    <lastmod>2026-06-01T12:10:00+08:00</lastmod>
+    <lastmod>2026-06-04T00:44:36+08:00</lastmod>
+  </url><url>
+    <loc>http://localhost:1313/tags/%E5%A4%A7%E4%B9%90%E9%80%8F/</loc>
+    <lastmod>2026-06-04T00:44:36+08:00</lastmod>
+  </url><url>
+    <loc>http://localhost:1313/posts/win/</loc>
+    <lastmod>2026-06-04T00:44:36+08:00</lastmod>
+  </url><url>
+    <loc>http://localhost:1313/categories/%E5%B0%8F%E5%B7%A5%E5%85%B7/</loc>
+    <lastmod>2026-06-04T00:44:36+08:00</lastmod>
   </url><url>
     <loc>http://localhost:1313/tags/%E7%84%A6%E8%99%91/</loc>
     <lastmod>2026-06-01T12:10:00+08:00</lastmod>
@@ -21,9 +30,6 @@
     <lastmod>2026-06-01T12:10:00+08:00</lastmod>
   </url><url>
     <loc>http://localhost:1313/tags/%E6%83%85%E7%BB%AA/</loc>
-    <lastmod>2026-06-01T12:10:00+08:00</lastmod>
-  </url><url>
-    <loc>http://localhost:1313/categories/%E5%B0%8F%E5%B7%A5%E5%85%B7/</loc>
     <lastmod>2026-06-01T12:10:00+08:00</lastmod>
   </url><url>
     <loc>http://localhost:1313/search/</loc>

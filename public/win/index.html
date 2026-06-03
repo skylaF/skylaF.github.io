@@ -1,0 +1,1651 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1313&amp;path=livereload" data-no-instant defer></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>大乐透中奖识别工具</title>
+    <script src="https://cdn.jsdmirror.com/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <style>
+         
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: linear-gradient(135deg, #fdf6ec 0%, #fbe9e7 100%);
+            min-height: 100vh;
+            color: #333;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 720px;
+            margin: 0 auto;
+        }
+
+         
+        .header {
+            text-align: center;
+            padding: 30px 20px 20px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #d32f2f, #f9a825);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 2px;
+        }
+
+        .header p {
+            color: #888;
+            font-size: 14px;
+            margin-top: 6px;
+        }
+
+         
+        .card {
+            background: #fff;
+            border-radius: 16px;
+            padding: 24px 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-title .badge {
+            display: inline-block;
+            background: #d32f2f;
+            color: #fff;
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: 500;
+        }
+
+         
+        .upload-zone {
+            border: 2px dashed #ddd;
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.3s, background 0.3s;
+            position: relative;
+        }
+
+        .upload-zone:hover,
+        .upload-zone.dragover {
+            border-color: #d32f2f;
+            background: #fef2f2;
+        }
+
+        .upload-zone .icon {
+            font-size: 40px;
+            color: #ccc;
+            margin-bottom: 10px;
+        }
+
+        .upload-zone .text {
+            color: #999;
+            font-size: 14px;
+        }
+
+        .upload-zone .text strong {
+            color: #d32f2f;
+        }
+
+        .upload-zone input[type="file"] {
+            display: none;
+        }
+
+         
+        .preview-area {
+            margin-top: 16px;
+            display: none;
+        }
+
+        .preview-area.show {
+            display: block;
+        }
+
+        .preview-img-wrapper {
+            position: relative;
+            display: inline-block;
+            max-width: 100%;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .preview-img-wrapper img {
+            display: block;
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .preview-img-wrapper .crop-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.35);
+            cursor: crosshair;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .preview-img-wrapper .crop-overlay.active {
+            display: block;
+        }
+
+        .preview-img-wrapper .crop-box {
+            position: absolute;
+            border: 2px dashed #fff;
+            background: rgba(255, 255, 255, 0.1);
+            box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35);
+            display: none;
+            pointer-events: none;
+        }
+
+        .preview-img-wrapper .crop-box.active {
+            display: block;
+        }
+
+        .preview-img-wrapper .crop-box .crop-handle {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: #fff;
+            border: 2px solid #d32f2f;
+            border-radius: 50%;
+        }
+
+        .preview-img-wrapper .crop-box .crop-handle.nw {
+            top: -6px;
+            left: -6px;
+            cursor: nw-resize;
+        }
+        .preview-img-wrapper .crop-box .crop-handle.ne {
+            top: -6px;
+            right: -6px;
+            cursor: ne-resize;
+        }
+        .preview-img-wrapper .crop-box .crop-handle.sw {
+            bottom: -6px;
+            left: -6px;
+            cursor: sw-resize;
+        }
+        .preview-img-wrapper .crop-box .crop-handle.se {
+            bottom: -6px;
+            right: -6px;
+            cursor: se-resize;
+        }
+
+        .preview-toolbar {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .preview-toolbar .btn-crop,
+        .preview-toolbar .btn-crop-confirm,
+        .preview-toolbar .btn-crop-cancel {
+            padding: 6px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+        }
+
+        .preview-toolbar .btn-crop {
+            background: #fff3e0;
+            color: #e65100;
+            border: 1px solid #ffcc80;
+        }
+
+        .preview-toolbar .btn-crop:hover {
+            background: #ffe0b2;
+        }
+
+        .preview-toolbar .btn-crop-confirm {
+            background: #d32f2f;
+            color: #fff;
+        }
+
+        .preview-toolbar .btn-crop-confirm:hover {
+            opacity: 0.9;
+        }
+
+        .preview-toolbar .btn-crop-cancel {
+            background: #f5f5f5;
+            color: #666;
+        }
+
+        .preview-toolbar .btn-crop-cancel:hover {
+            background: #eee;
+        }
+
+        .preview-toolbar .btn-rotate {
+            padding: 6px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+            background: #e3f2fd;
+            color: #1565c0;
+            border: 1px solid #90caf9;
+        }
+
+        .preview-toolbar .btn-rotate:hover {
+            background: #bbdefb;
+        }
+
+        .preview-toolbar .btn-start-ocr {
+            padding: 6px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+            background: linear-gradient(135deg, #d32f2f, #f9a825);
+            color: #fff;
+        }
+
+        .preview-toolbar .btn-start-ocr:hover {
+            opacity: 0.9;
+        }
+
+         
+        .ocr-status {
+            display: none;
+            text-align: center;
+            padding: 12px;
+            margin-top: 12px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .ocr-status.loading {
+            display: block;
+            background: #fff3e0;
+            color: #e65100;
+        }
+
+        .ocr-status.success {
+            display: block;
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .ocr-status.error {
+            display: block;
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .ocr-status .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #e65100;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .ocr-progress {
+            display: none;
+            width: 100%;
+            height: 6px;
+            background: #ffcc80;
+            border-radius: 3px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+
+        .ocr-progress.active {
+            display: block;
+        }
+
+        .ocr-progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #e65100, #f9a825, #e65100);
+            background-size: 200% 100%;
+            border-radius: 3px;
+            transition: width 0.4s ease;
+        }
+
+        .ocr-progress-bar.indeterminate {
+            width: 30%;
+            animation: progress-indeterminate 1.5s ease-in-out infinite;
+        }
+
+        @keyframes progress-indeterminate {
+            0% {
+                transform: translateX(-100%);
+            }
+            100% {
+                transform: translateX(400%);
+            }
+        }
+
+        .btn-skip-ocr {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            margin-top: 8px;
+            background: #fff;
+            color: #999;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-skip-ocr:hover {
+            color: #d32f2f;
+            border-color: #d32f2f;
+            background: #fef2f2;
+        }
+
+         
+        .numbers-grid {
+            margin-top: 8px;
+        }
+
+        .bet-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 10px;
+            padding: 8px 10px;
+            background: #fafafa;
+            border-radius: 10px;
+            border: 1px solid #f0f0f0;
+            transition: background 0.2s;
+        }
+
+        .bet-row .label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #999;
+            min-width: 28px;
+            text-align: center;
+        }
+
+        .bet-row .nums {
+            display: flex;
+            gap: 4px;
+            flex: 1;
+        }
+
+        .bet-row .nums input {
+            width: 40px;
+            height: 36px;
+            text-align: center;
+            font-size: 14px;
+            font-weight: 600;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            outline: none;
+            transition: border-color 0.2s;
+            padding: 0 2px;
+        }
+
+        .bet-row .nums input:focus {
+            border-color: #d32f2f;
+            box-shadow: 0 0 0 2px rgba(211, 47, 47, 0.12);
+        }
+
+        .bet-row .nums input.front {
+            color: #1565c0;
+            background: #eef4ff;
+        }
+
+        .bet-row .nums input.back {
+            color: #c62828;
+            background: #fff0f0;
+        }
+
+        .bet-row .nums .sep {
+            display: flex;
+            align-items: center;
+            color: #ccc;
+            font-size: 16px;
+            padding: 0 2px;
+            user-select: none;
+        }
+
+        .bet-row .status-tag {
+            font-size: 12px;
+            font-weight: 600;
+            padding: 2px 10px;
+            border-radius: 12px;
+            min-width: 60px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .bet-row .status-tag.win {
+            background: #fff8e1;
+            color: #f57f17;
+        }
+
+        .bet-row .status-tag.lose {
+            background: #f5f5f5;
+            color: #bbb;
+        }
+
+        .bet-row .status-tag.empty {
+            visibility: hidden;
+        }
+
+         
+        .winning-input-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .winning-input-area .group-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #666;
+        }
+
+        .winning-input-area .num-group {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
+
+        .winning-input-area .num-group input {
+            width: 44px;
+            height: 38px;
+            text-align: center;
+            font-size: 16px;
+            font-weight: 600;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .winning-input-area .num-group input:focus {
+            border-color: #f9a825;
+            box-shadow: 0 0 0 2px rgba(249, 168, 37, 0.15);
+        }
+
+        .winning-input-area .num-group input.front-win {
+            color: #1565c0;
+            background: #eef4ff;
+            border-color: #bbdefb;
+        }
+
+        .winning-input-area .num-group input.back-win {
+            color: #c62828;
+            background: #fff0f0;
+            border-color: #ffcdd2;
+        }
+
+        .winning-input-area .plus-sign {
+            color: #999;
+            font-size: 18px;
+            font-weight: 600;
+            padding: 0 2px;
+        }
+
+         
+        .btn-compare {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            margin-top: 16px;
+            background: linear-gradient(135deg, #d32f2f, #f9a825);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-size: 17px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.1s;
+            letter-spacing: 2px;
+        }
+
+        .btn-compare:hover {
+            opacity: 0.9;
+        }
+
+        .btn-compare:active {
+            transform: scale(0.98);
+        }
+
+        .btn-compare:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+         
+        .result-summary {
+            display: none;
+            text-align: center;
+            padding: 16px;
+            margin-top: 12px;
+            border-radius: 10px;
+            font-size: 15px;
+        }
+
+        .result-summary.show {
+            display: block;
+        }
+
+        .result-summary .big {
+            font-size: 32px;
+            font-weight: 700;
+            color: #d32f2f;
+        }
+
+        .result-summary .sub {
+            color: #888;
+            font-size: 13px;
+            margin-top: 4px;
+        }
+
+         
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #bbb;
+            font-size: 12px;
+        }
+
+         
+        @media (max-width: 600px) {
+            body {
+                padding: 10px;
+            }
+
+            .card {
+                padding: 16px 12px;
+            }
+
+            .bet-row .nums input {
+                width: 34px;
+                height: 32px;
+                font-size: 12px;
+            }
+
+            .bet-row {
+                padding: 6px 6px;
+                gap: 4px;
+            }
+
+            .bet-row .label {
+                min-width: 22px;
+                font-size: 11px;
+            }
+
+            .bet-row .status-tag {
+                font-size: 11px;
+                padding: 2px 6px;
+                min-width: 44px;
+            }
+
+            .winning-input-area .num-group input {
+                width: 38px;
+                height: 34px;
+                font-size: 14px;
+            }
+
+            .winning-input-area {
+                gap: 8px;
+            }
+
+            .header h1 {
+                font-size: 22px;
+            }
+
+            .upload-zone {
+                padding: 24px 16px;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .bet-row .nums input {
+                width: 28px;
+                height: 28px;
+                font-size: 11px;
+            }
+
+            .bet-row {
+                gap: 2px;
+                padding: 4px 4px;
+            }
+
+            .bet-row .nums {
+                gap: 2px;
+            }
+
+            .bet-row .nums .sep {
+                font-size: 12px;
+                padding: 0 1px;
+            }
+
+            .winning-input-area .num-group input {
+                width: 32px;
+                height: 30px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <div class="header">
+            <h1>🎯 大乐透中奖识别</h1>
+            <p>上传彩票照片 · 自动识别 · 比对开奖</p>
+        </div>
+
+        
+        <div class="card">
+            <div class="card-title">
+                📤 上传彩票照片
+                <span class="badge">支持 JPG / PNG</span>
+            </div>
+            <div class="upload-zone" id="uploadZone">
+                <div class="icon">📷</div>
+                <div class="text">点击上传或拖拽图片到此处</div>
+                <input type="file" id="fileInput" accept="image/*">
+            </div>
+            <div class="preview-area" id="previewArea">
+                <div class="preview-img-wrapper" id="previewWrapper">
+                    <img id="previewImg" alt="彩票预览">
+                    <div class="crop-overlay" id="cropOverlay"></div>
+                    <div class="crop-box" id="cropBox">
+                        <span class="crop-handle nw"></span>
+                        <span class="crop-handle ne"></span>
+                        <span class="crop-handle sw"></span>
+                        <span class="crop-handle se"></span>
+                    </div>
+                </div>
+                <div class="preview-toolbar" id="previewToolbar">
+                    <button class="btn-start-ocr" id="btnStartOcr" style="display:none;">▶ 开始识别</button>
+                    <button class="btn-crop" id="btnCrop" style="display:none;">✂️ 裁剪</button>
+                    <button class="btn-rotate" id="btnRotate" style="display:none;">🔄 旋转</button>
+                    <button class="btn-crop-confirm" id="btnCropConfirm" style="display:none;">✓ 确认裁剪</button>
+                    <button class="btn-crop-cancel" id="btnCropCancel" style="display:none;">✕ 取消</button>
+                </div>
+            </div>
+            <div class="ocr-status" id="ocrStatus"></div>
+            <div class="ocr-progress" id="ocrProgress">
+                <div class="ocr-progress-bar" id="ocrProgressBar"></div>
+            </div>
+            <button class="btn-skip-ocr" id="btnSkipOcr" style="display:none;">跳过OCR，手动输入号码</button>
+        </div>
+
+        
+        <div class="card" id="numbersCard">
+            <div class="card-title">
+                🔢 识别号码
+                <span class="badge" style="background:#f9a825;">可编辑</span>
+            </div>
+            <div class="numbers-grid" id="numbersGrid">
+                
+            </div>
+            <div style="font-size:12px;color:#aaa;margin-top:8px;text-align:center;">
+                点击数字可手动修改 · 前区 01-35 · 后区 01-12
+            </div>
+        </div>
+
+        
+        <div class="card">
+            <div class="card-title">🎲 当期开奖号码</div>
+            <div class="winning-input-area">
+                <span class="group-label">前区</span>
+                <div class="num-group" id="frontWinningGroup">
+                    <input class="front-win" maxlength="2" placeholder="--">
+                    <input class="front-win" maxlength="2" placeholder="--">
+                    <input class="front-win" maxlength="2" placeholder="--">
+                    <input class="front-win" maxlength="2" placeholder="--">
+                    <input class="front-win" maxlength="2" placeholder="--">
+                </div>
+                <span class="plus-sign">+</span>
+                <span class="group-label">后区</span>
+                <div class="num-group" id="backWinningGroup">
+                    <input class="back-win" maxlength="2" placeholder="--">
+                    <input class="back-win" maxlength="2" placeholder="--">
+                </div>
+            </div>
+            <button class="btn-compare" id="btnCompare" disabled>🔍 比对中奖</button>
+        </div>
+
+        
+        <div class="card" id="resultCard" style="display:none;">
+            <div class="card-title">🏆 中奖结果</div>
+            <div class="result-summary" id="resultSummary"></div>
+            <div class="numbers-grid" id="resultGrid">
+                
+            </div>
+        </div>
+
+        <div class="footer">
+            纯前端工具 · 图片不上传服务器 · 数据仅保存在本地
+        </div>
+    </div>
+
+    <script>
+        
+        
+        
+        const STATE = {
+            bets: [], 
+            rawOcrText: '',
+        };
+
+        const BET_COUNT = 5;
+        const FRONT_COUNT = 5;
+        const BACK_COUNT = 2;
+
+        
+        
+        
+        const uploadZone = document.getElementById('uploadZone');
+        const fileInput = document.getElementById('fileInput');
+        const previewArea = document.getElementById('previewArea');
+        const previewImg = document.getElementById('previewImg');
+        const ocrStatus = document.getElementById('ocrStatus');
+        const ocrProgress = document.getElementById('ocrProgress');
+        const ocrProgressBar = document.getElementById('ocrProgressBar');
+        const numbersGrid = document.getElementById('numbersGrid');
+        const btnCompare = document.getElementById('btnCompare');
+        const resultCard = document.getElementById('resultCard');
+        const resultSummary = document.getElementById('resultSummary');
+        const resultGrid = document.getElementById('resultGrid');
+
+        const frontWinInputs = document.querySelectorAll('#frontWinningGroup input');
+        const backWinInputs = document.querySelectorAll('#backWinningGroup input');
+        const allWinInputs = document.querySelectorAll('.winning-input-area input');
+        const btnSkipOcr = document.getElementById('btnSkipOcr');
+
+        
+        const previewWrapper = document.getElementById('previewWrapper');
+        const cropOverlay = document.getElementById('cropOverlay');
+        const cropBox = document.getElementById('cropBox');
+        const btnCrop = document.getElementById('btnCrop');
+        const btnCropConfirm = document.getElementById('btnCropConfirm');
+        const btnCropCancel = document.getElementById('btnCropCancel');
+        const btnStartOcr = document.getElementById('btnStartOcr');
+        const btnRotate = document.getElementById('btnRotate');
+
+        
+        let cropRect = { x: 0, y: 0, w: 0, h: 0 };
+        let cropScale = { x: 1, y: 1 };
+        let isCropping = false;
+        let cropStartX = 0, cropStartY = 0;
+
+        
+        
+        
+        function initBets() {
+            STATE.bets = [];
+            for (let i = 0; i < BET_COUNT; i++) {
+                STATE.bets.push(Array(FRONT_COUNT + BACK_COUNT).fill(''));
+            }
+        }
+        initBets();
+
+        function renderGrid() {
+            numbersGrid.innerHTML = '';
+            const bets = STATE.bets;
+
+            for (let i = 0; i < BET_COUNT; i++) {
+                const row = document.createElement('div');
+                row.className = 'bet-row';
+                row.dataset.index = i;
+
+                const label = document.createElement('span');
+                label.className = 'label';
+                label.textContent = `#${i + 1}`;
+                row.appendChild(label);
+
+                const numsDiv = document.createElement('div');
+                numsDiv.className = 'nums';
+
+                
+                for (let j = 0; j < FRONT_COUNT; j++) {
+                    if (j > 0) {
+                        const sp = document.createElement('span');
+                        sp.className = 'sep';
+                        sp.textContent = ' ';
+                        numsDiv.appendChild(sp);
+                    }
+                    const inp = document.createElement('input');
+                    inp.type = 'text';
+                    inp.className = 'front';
+                    inp.maxLength = 2;
+                    inp.value = bets[i][j] || '';
+                    inp.dataset.bet = i;
+                    inp.dataset.idx = j;
+                    inp.addEventListener('input', onBetInput);
+                    inp.addEventListener('blur', onBetBlur);
+                    numsDiv.appendChild(inp);
+                }
+
+                
+                const sepSpan = document.createElement('span');
+                sepSpan.className = 'sep';
+                sepSpan.textContent = '|';
+                numsDiv.appendChild(sepSpan);
+
+                
+                for (let j = 0; j < BACK_COUNT; j++) {
+                    if (j > 0) {
+                        const sp = document.createElement('span');
+                        sp.className = 'sep';
+                        sp.textContent = ' ';
+                        numsDiv.appendChild(sp);
+                    }
+                    const inp = document.createElement('input');
+                    inp.type = 'text';
+                    inp.className = 'back';
+                    inp.maxLength = 2;
+                    inp.value = bets[i][FRONT_COUNT + j] || '';
+                    inp.dataset.bet = i;
+                    inp.dataset.idx = FRONT_COUNT + j;
+                    inp.addEventListener('input', onBetInput);
+                    inp.addEventListener('blur', onBetBlur);
+                    numsDiv.appendChild(inp);
+                }
+
+                row.appendChild(numsDiv);
+
+                
+                const tag = document.createElement('span');
+                tag.className = 'status-tag empty';
+                tag.textContent = '-';
+                row.appendChild(tag);
+                row.dataset.tag = '';
+
+                numbersGrid.appendChild(row);
+            }
+
+            updateCompareButton();
+        }
+
+        
+        
+        
+        function onBetInput(e) {
+            const inp = e.target;
+            const val = inp.value.replace(/\D/g, '');
+            inp.value = val;
+            const bet = parseInt(inp.dataset.bet);
+            const idx = parseInt(inp.dataset.idx);
+            STATE.bets[bet][idx] = val;
+            
+            const row = inp.closest('.bet-row');
+            const tag = row.querySelector('.status-tag');
+            tag.className = 'status-tag empty';
+            tag.textContent = '-';
+            row.dataset.tag = '';
+            updateCompareButton();
+        }
+
+        function onBetBlur(e) {
+            const inp = e.target;
+            const val = inp.value.padStart(2, '0');
+            inp.value = val;
+            const bet = parseInt(inp.dataset.bet);
+            const idx = parseInt(inp.dataset.idx);
+            STATE.bets[bet][idx] = val;
+        }
+
+        
+        
+        
+        allWinInputs.forEach(inp => {
+            inp.addEventListener('input', function(e) {
+                this.value = this.value.replace(/\D/g, '');
+                updateCompareButton();
+            });
+            inp.addEventListener('blur', function(e) {
+                if (this.value) {
+                    this.value = this.value.padStart(2, '0');
+                }
+                updateCompareButton();
+            });
+        });
+
+        
+        
+        
+        function updateCompareButton() {
+            const hasBets = STATE.bets.some(row => row.some(v => v !== ''));
+            const winNums = getWinningNumbers();
+            const hasWinning = winNums.front.length === FRONT_COUNT && winNums.back.length === BACK_COUNT &&
+                winNums.front.every(v => v !== '') && winNums.back.every(v => v !== '');
+            btnCompare.disabled = !(hasBets && hasWinning);
+        }
+
+        function getWinningNumbers() {
+            const front = [];
+            frontWinInputs.forEach(inp => front.push(inp.value.trim().padStart(2, '0')));
+            const back = [];
+            backWinInputs.forEach(inp => back.push(inp.value.trim().padStart(2, '0')));
+            return { front, back };
+        }
+
+        
+        
+        
+        uploadZone.addEventListener('click', () => fileInput.click());
+
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('dragover');
+        });
+
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('dragover');
+        });
+
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files.length > 0) {
+                handleFile(fileInput.files[0]);
+            }
+        });
+
+        
+        
+        
+        function withTimeout(promise, ms, message) {
+            let timer;
+            const timeout = new Promise((_, reject) => {
+                timer = setTimeout(() => reject(new Error(message || '操作超时')), ms);
+            });
+            return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+        }
+
+        
+        
+        
+        function handleFile(file) {
+            if (!file.type.startsWith('image/')) {
+                showOcrStatus('error', '请上传图片文件');
+                return;
+            }
+
+            
+            exitCropMode();
+            btnCrop.style.display = 'none';
+            btnStartOcr.style.display = 'none';
+            ocrStatus.className = 'ocr-status';
+            ocrStatus.textContent = '';
+            btnSkipOcr.style.display = 'none';
+
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                previewImg.src = e.target.result;
+                previewArea.classList.add('show');
+                previewImg.onload = () => {
+                    
+                    btnCrop.style.display = 'inline-block';
+                    btnStartOcr.style.display = 'inline-block';
+                };
+            };
+            reader.readAsDataURL(file);
+        }
+
+        
+        
+        
+
+        function getWrapperRect() {
+            return previewWrapper.getBoundingClientRect();
+        }
+
+        function enterCropMode() {
+            btnCrop.style.display = 'none';
+            btnStartOcr.style.display = 'none';
+            btnRotate.style.display = 'inline-block';
+            btnCropConfirm.style.display = 'inline-block';
+            btnCropCancel.style.display = 'inline-block';
+
+            const rect = getWrapperRect();
+            cropScale.x = previewImg.naturalWidth / rect.width;
+            cropScale.y = previewImg.naturalHeight / rect.height;
+
+            
+            cropOverlay.classList.add('active');
+            cropBox.classList.remove('active');
+        }
+
+        function exitCropMode() {
+            cropOverlay.classList.remove('active');
+            cropBox.classList.remove('active');
+            btnRotate.style.display = 'none';
+            btnCropConfirm.style.display = 'none';
+            btnCropCancel.style.display = 'none';
+            btnCrop.style.display = 'inline-block';
+            btnStartOcr.style.display = 'inline-block';
+            isCropping = false;
+        }
+
+        function renderCropBox() {
+            cropBox.style.left = cropRect.x + 'px';
+            cropBox.style.top = cropRect.y + 'px';
+            cropBox.style.width = cropRect.w + 'px';
+            cropBox.style.height = cropRect.h + 'px';
+            cropBox.classList.add('active');
+        }
+
+        
+        cropOverlay.addEventListener('mousedown', (e) => {
+            if (e.button !== 0) return;
+            const rect = getWrapperRect();
+            isCropping = true;
+            cropStartX = e.clientX - rect.left;
+            cropStartY = e.clientY - rect.top;
+            cropRect.x = cropStartX;
+            cropRect.y = cropStartY;
+            cropRect.w = 0;
+            cropRect.h = 0;
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (!isCropping) return;
+            const rect = getWrapperRect();
+            const curX = Math.max(0, Math.min(e.clientX - rect.left, rect.width));
+            const curY = Math.max(0, Math.min(e.clientY - rect.top, rect.height));
+            cropRect.x = Math.min(cropStartX, curX);
+            cropRect.y = Math.min(cropStartY, curY);
+            cropRect.w = Math.abs(curX - cropStartX);
+            cropRect.h = Math.abs(curY - cropStartY);
+            renderCropBox();
+        });
+
+        document.addEventListener('mouseup', () => {
+            if (!isCropping) return;
+            isCropping = false;
+            
+            if (cropRect.w < 20 || cropRect.h < 20) {
+                cropBox.classList.remove('active');
+            }
+        });
+
+        
+        cropOverlay.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const rect = getWrapperRect();
+            isCropping = true;
+            cropStartX = touch.clientX - rect.left;
+            cropStartY = touch.clientY - rect.top;
+            cropRect.x = cropStartX;
+            cropRect.y = cropStartY;
+            cropRect.w = 0;
+            cropRect.h = 0;
+        }, { passive: false });
+
+        document.addEventListener('touchmove', (e) => {
+            if (!isCropping) return;
+            const touch = e.touches[0];
+            const rect = getWrapperRect();
+            const curX = Math.max(0, Math.min(touch.clientX - rect.left, rect.width));
+            const curY = Math.max(0, Math.min(touch.clientY - rect.top, rect.height));
+            cropRect.x = Math.min(cropStartX, curX);
+            cropRect.y = Math.min(cropStartY, curY);
+            cropRect.w = Math.abs(curX - cropStartX);
+            cropRect.h = Math.abs(curY - cropStartY);
+            renderCropBox();
+        });
+
+        document.addEventListener('touchend', () => {
+            if (!isCropping) return;
+            isCropping = false;
+            if (cropRect.w < 20 || cropRect.h < 20) {
+                cropBox.classList.remove('active');
+            }
+        });
+
+        
+        btnCrop.addEventListener('click', enterCropMode);
+
+        
+        btnCropConfirm.addEventListener('click', () => {
+            
+            if (!cropBox.classList.contains('active') || cropRect.w < 20 || cropRect.h < 20) {
+                
+                exitCropMode();
+                btnStartOcr.style.display = 'none';
+                btnCrop.style.display = 'none';
+                runOCR(previewImg);
+                return;
+            }
+
+            
+            const rect = getWrapperRect();
+            const sx = Math.round(cropRect.x * cropScale.x);
+            const sy = Math.round(cropRect.y * cropScale.y);
+            const sw = Math.round(cropRect.w * cropScale.x);
+            const sh = Math.round(cropRect.h * cropScale.y);
+
+            const canvas = document.createElement('canvas');
+            canvas.width = sw;
+            canvas.height = sh;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(previewImg, sx, sy, sw, sh, 0, 0, sw, sh);
+
+            
+            previewImg.src = canvas.toDataURL('image/png');
+            previewImg.onload = () => {
+                
+                cropScale.x = previewImg.naturalWidth / rect.width;
+                cropScale.y = previewImg.naturalHeight / rect.height;
+                exitCropMode();
+                
+                btnStartOcr.style.display = 'none';
+                btnCrop.style.display = 'none';
+                runOCR(previewImg);
+            };
+        });
+
+        
+        btnCropCancel.addEventListener('click', () => {
+            exitCropMode();
+        });
+
+        
+        btnStartOcr.addEventListener('click', () => {
+            btnStartOcr.style.display = 'none';
+            btnCrop.style.display = 'none';
+            runOCR(previewImg);
+        });
+
+        
+        btnRotate.addEventListener('click', () => {
+            const wasInCropMode = cropOverlay.classList.contains('active');
+
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            const w = previewImg.naturalWidth;
+            const h = previewImg.naturalHeight;
+
+            
+            canvas.width = h;
+            canvas.height = w;
+
+            ctx.translate(canvas.width / 2, canvas.height / 2);
+            ctx.rotate(90 * Math.PI / 180);
+            ctx.drawImage(previewImg, -w / 2, -h / 2);
+
+            previewImg.src = canvas.toDataURL('image/png');
+
+            
+            if (wasInCropMode) {
+                previewImg.onload = () => {
+                    previewImg.onload = null;
+                    enterCropMode();
+                };
+            }
+        });
+
+        
+        
+        
+        
+        const CDN_LIST = [
+            { name: 'jsdmirror', core: 'https://cdn.jsdmirror.com/npm/tesseract.js-core@5/', lang: 'https://cdn.jsdmirror.com/npm/@tesseract.js-data/eng/4.0.0_best_int', worker: 'https://cdn.jsdmirror.com/npm/tesseract.js@5/dist/worker.min.js' },
+            { name: 'gcore', core: 'https://gcore.jsdelivr.net/npm/tesseract.js-core@5/', lang: 'https://gcore.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int', worker: 'https://gcore.jsdelivr.net/npm/tesseract.js@5/dist/worker.min.js' },
+            { name: 'jsDelivr', core: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5/', lang: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int', worker: 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/worker.min.js' },
+        ];
+
+        function createLogger(label) {
+            return (m) => {
+                if (m.status === 'loading tesseract core') {
+                    showOcrStatus('loading', `⚙️ [${label}] 步骤 1/3：下载OCR核心引擎（约5MB）...`);
+                } else if (m.status === 'initializing tesseract') {
+                    showOcrStatus('loading', `⚙️ [${label}] 步骤 1/3：核心下载完成，正在初始化...`, 30);
+                } else if (m.status === 'loading language traineddata') {
+                    showOcrStatus('loading', `📦 [${label}] 步骤 2/3：下载语言包（约3MB）...`);
+                } else if (m.status === 'initializing api') {
+                    showOcrStatus('loading', `📦 [${label}] 步骤 2/3：语言包加载完成`, 65);
+                } else if (m.status === 'recognizing text') {
+                    const pct = Math.round(m.progress * 100);
+                    const mapped = 70 + Math.round(pct * 0.3);
+                    showOcrStatus('loading', `🔍 [${label}] 步骤 3/3：正在识别号码... ${pct}%`, mapped);
+                }
+            };
+        }
+
+        async function createWorkerWithFallback() {
+            let lastErr = null;
+            for (const cdn of CDN_LIST) {
+                showOcrStatus('loading', `⏳ 尝试连接 ${cdn.name}（下载约8MB文件，请耐心等待）...`);
+                try {
+                    const worker = await withTimeout(
+                        Tesseract.createWorker('eng', 1, {
+                            corePath: cdn.core,
+                            langPath: cdn.lang,
+                            workerPath: cdn.worker,
+                            logger: createLogger(cdn.name),
+                        }),
+                        30000,
+                        `${cdn.name} 下载超时`
+                    );
+                    return worker;
+                } catch (err) {
+                    const errMsg = (err && err.message) ? err.message : (typeof err === 'string' ? err : JSON.stringify(err));
+                    console.warn(`${cdn.name} 下载失败:`, errMsg);
+                    lastErr = err;
+                    
+                    showOcrStatus('loading', `⚠️ ${cdn.name} 下载失败，尝试下一个镜像...`, 5);
+                    await new Promise(r => setTimeout(r, 800));
+                }
+            }
+            throw lastErr || new Error('所有CDN镜像均下载失败');
+        }
+
+        async function runOCR(imgEl) {
+            showOcrStatus('loading', '⏳ 正在准备OCR引擎（首次使用需下载约8MB文件，请耐心等待）...');
+            btnSkipOcr.style.display = 'none';
+
+            try {
+                
+                const processedDataUrl = await preprocessImage(imgEl);
+
+                
+                const worker = await createWorkerWithFallback();
+
+                
+                await worker.setParameters({
+                    tessedit_char_whitelist: '0123456789',
+                    tessedit_pageseg_mode: '6',
+                });
+
+                const TIMEOUT_MS = 120000;
+
+                const { data } = await withTimeout(
+                    worker.recognize(processedDataUrl),
+                    TIMEOUT_MS,
+                    'OCR识别超时，请跳过OCR手动输入号码'
+                );
+                await worker.terminate();
+
+                btnSkipOcr.style.display = 'none';
+                const text = data.text.trim();
+                STATE.rawOcrText = text;
+
+                if (!text) {
+                    showOcrStatus('error', '未能识别到任何数字，请重试或手动输入');
+                    btnSkipOcr.style.display = 'block';
+                    return;
+                }
+
+                
+                const parsed = parseNumbers(text);
+                if (parsed.length === 0) {
+                    showOcrStatus('error', '识别结果无法解析为有效的号码格式，请手动输入');
+                    btnSkipOcr.style.display = 'block';
+                    return;
+                }
+
+                
+                const count = Math.min(parsed.length, BET_COUNT);
+                for (let i = 0; i < count; i++) {
+                    for (let j = 0; j < FRONT_COUNT + BACK_COUNT; j++) {
+                        STATE.bets[i][j] = parsed[i][j];
+                    }
+                }
+
+                renderGrid();
+                showOcrStatus('success', `成功识别 ${count} 注号码，请核对并修改后点击比对`);
+                updateCompareButton();
+
+            } catch (err) {
+                console.error('OCR error:', err);
+                const msg = (err && err.message) ? err.message : (typeof err === 'string' ? err : JSON.stringify(err));
+                const isNetwork = msg.includes('Network') || msg.includes('fetch') ||
+                    msg.includes('timeout') || msg.includes('超时') || msg.includes('CDN') ||
+                    msg.includes('Error');
+                if (isNetwork) {
+                    showOcrStatus('loading', '⚠️ 网络下载失败，试试下方「跳过OCR」后手动输入。也可刷新页面重试', 10);
+                    
+                    setTimeout(() => {
+                        ocrStatus.className = 'ocr-status error';
+                        ocrStatus.innerHTML = '<span style="font-weight:bold;color:#c62828;">❌ 网络下载失败</span>';
+                        ocrProgress.classList.remove('active');
+                    }, 3000);
+                } else {
+                    showOcrStatus('error', 'OCR 识别失败：' + (err.message || '未知错误') + '。请手动输入号码');
+                }
+                btnSkipOcr.style.display = 'block';
+            }
+        }
+
+        
+        
+        
+        btnSkipOcr.addEventListener('click', () => {
+            btnSkipOcr.style.display = 'none';
+            ocrStatus.className = 'ocr-status';
+            ocrStatus.textContent = '已跳过OCR，请手动输入号码';
+            showOcrStatus('success', '已跳过OCR，请在下方手动输入号码');
+        });
+
+        
+        
+        
+        function preprocessImage(imgEl) {
+            return new Promise((resolve) => {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+
+                
+                let w = imgEl.naturalWidth;
+                let h = imgEl.naturalHeight;
+                const maxDim = 1600;
+                if (w > maxDim || h > maxDim) {
+                    const ratio = Math.min(maxDim / w, maxDim / h);
+                    w = Math.round(w * ratio);
+                    h = Math.round(h * ratio);
+                }
+                canvas.width = w;
+                canvas.height = h;
+
+                
+                ctx.drawImage(imgEl, 0, 0, w, h);
+                const imageData = ctx.getImageData(0, 0, w, h);
+                const data = imageData.data;
+
+                
+                for (let i = 0; i < data.length; i += 4) {
+                    const r = data[i];
+                    const g = data[i + 1];
+                    const b = data[i + 2];
+                    const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+                    
+                    const val = gray > 128 ? 255 : 0;
+                    data[i] = val;
+                    data[i + 1] = val;
+                    data[i + 2] = val;
+                    
+                }
+                ctx.putImageData(imageData, 0, 0);
+
+                
+                
+                resolve(canvas.toDataURL('image/png'));
+            });
+        }
+
+        
+        
+        
+        function parseNumbers(text) {
+            
+            
+            const tokens = text.match(/\d{1,2}/g) || [];
+            const nums = tokens.map(t => t.padStart(2, '0')).filter(t => {
+                const n = parseInt(t, 10);
+                return n >= 1 && n <= 35;
+            });
+
+            if (nums.length < 7) return [];
+
+            
+            const groups = [];
+            for (let i = 0; i < nums.length && groups.length < BET_COUNT; i += 7) {
+                if (i + 7 <= nums.length) {
+                    const group = nums.slice(i, i + 7);
+                    
+                    const valid = group.every((v, idx) => {
+                        const n = parseInt(v, 10);
+                        if (idx < FRONT_COUNT) return n >= 1 && n <= 35;
+                        return n >= 1 && n <= 12;
+                    });
+                    if (valid) {
+                        groups.push(group);
+                    }
+                }
+            }
+
+            return groups;
+        }
+
+        
+        
+        
+        function showOcrStatus(type, msg, progress) {
+            ocrStatus.className = 'ocr-status ' + type;
+            if (type === 'loading') {
+                ocrStatus.innerHTML = `<span class="spinner"></span>${msg}`;
+                ocrProgress.classList.add('active');
+                if (progress === undefined) {
+                    
+                    ocrProgressBar.classList.add('indeterminate');
+                    ocrProgressBar.style.width = '30%';
+                } else {
+                    ocrProgressBar.classList.remove('indeterminate');
+                    ocrProgressBar.style.width = Math.min(progress, 100) + '%';
+                }
+            } else {
+                ocrStatus.textContent = msg;
+                ocrProgress.classList.remove('active');
+                ocrProgressBar.classList.remove('indeterminate');
+                ocrProgressBar.style.width = '0%';
+            }
+        }
+
+        
+        
+        
+        function getPrizeLevel(frontMatch, backMatch) {
+            
+            
+            const f = frontMatch;
+            const b = backMatch;
+
+            if (f === 5 && b === 2) return { level: 1, label: '一等奖' };
+            if (f === 5 && b === 1) return { level: 2, label: '二等奖' };
+            if ((f === 5 && b === 0) || (f === 4 && b === 2)) return { level: 3, label: '三等奖' };
+            if (f === 4 && b === 1) return { level: 4, label: '四等奖' };
+            if ((f === 4 && b === 0) || (f === 3 && b === 2)) return { level: 5, label: '五等奖' };
+            if ((f === 3 && b === 1) || (f === 2 && b === 2)) return { level: 6, label: '六等奖' };
+            if ((f === 3 && b === 0) || (f === 2 && b === 1) || (f === 1 && b === 2) || (f === 0 && b === 2)) return { level: 7,
+                label: '七等奖' };
+
+            return { level: 0, label: '未中奖' };
+        }
+
+        function compareBets() {
+            const win = getWinningNumbers();
+            const frontWin = win.front;
+            const backWin = win.back;
+
+            const frontWinSet = new Set(frontWin);
+            const backWinSet = new Set(backWin);
+
+            const results = [];
+
+            for (let i = 0; i < BET_COUNT; i++) {
+                const bet = STATE.bets[i];
+                const frontBet = bet.slice(0, FRONT_COUNT);
+                const backBet = bet.slice(FRONT_COUNT, FRONT_COUNT + BACK_COUNT);
+
+                
+                let frontMatch = 0;
+                for (const n of frontBet) {
+                    if (n && frontWinSet.has(n)) frontMatch++;
+                }
+                let backMatch = 0;
+                for (const n of backBet) {
+                    if (n && backWinSet.has(n)) backMatch++;
+                }
+
+                const prize = getPrizeLevel(frontMatch, backMatch);
+                results.push({
+                    index: i,
+                    frontMatch,
+                    backMatch,
+                    ...prize,
+                });
+            }
+
+            return results;
+        }
+
+        
+        
+        
+        function displayResults(results) {
+            const winCount = results.filter(r => r.level > 0).length;
+
+            
+            resultSummary.className = 'result-summary show';
+            if (winCount > 0) {
+                resultSummary.innerHTML = `
+                    <div class="big">🎉 中奖 ${winCount} 注</div>
+                    <div class="sub">共 ${BET_COUNT} 注 · 最高 ${results.find(r => r.level > 0)?.label || '-'}</div>
+                `;
+            } else {
+                resultSummary.innerHTML = `
+                    <div style="font-size:18px;color:#888;">😅 很遗憾，未中奖</div>
+                    <div class="sub">再接再厉，好运常在</div>
+                `;
+            }
+
+            
+            resultGrid.innerHTML = '';
+            const rows = numbersGrid.querySelectorAll('.bet-row');
+
+            for (let i = 0; i < BET_COUNT; i++) {
+                const r = results[i];
+                const row = rows[i];
+                const tag = row.querySelector('.status-tag');
+
+                if (r.level > 0) {
+                    tag.className = 'status-tag win';
+                    tag.textContent = r.label;
+                    row.dataset.tag = 'win';
+                } else {
+                    const hasNumbers = STATE.bets[i].some(v => v !== '');
+                    if (hasNumbers) {
+                        tag.className = 'status-tag lose';
+                        tag.textContent = '未中奖';
+                        row.dataset.tag = 'lose';
+                    } else {
+                        tag.className = 'status-tag empty';
+                        tag.textContent = '-';
+                        row.dataset.tag = '';
+                    }
+                }
+            }
+
+            resultCard.style.display = 'block';
+            resultCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        
+        
+        
+        btnCompare.addEventListener('click', () => {
+            
+            const win = getWinningNumbers();
+            const allFrontValid = win.front.every(v => {
+                const n = parseInt(v, 10);
+                return n >= 1 && n <= 35;
+            });
+            const allBackValid = win.back.every(v => {
+                const n = parseInt(v, 10);
+                return n >= 1 && n <= 12;
+            });
+
+            if (!allFrontValid || !allBackValid) {
+                alert('开奖号码无效，前区为 01-35，后区为 01-12');
+                return;
+            }
+
+            
+            for (let i = 0; i < BET_COUNT; i++) {
+                const bet = STATE.bets[i];
+                const hasAny = bet.some(v => v !== '');
+                if (!hasAny) continue;
+                for (let j = 0; j < FRONT_COUNT; j++) {
+                    const n = parseInt(bet[j], 10);
+                    if (bet[j] && (isNaN(n) || n < 1 || n > 35)) {
+                        alert(`第 ${i+1} 注前区号码无效，请输入 01-35 之间的数字`);
+                        return;
+                    }
+                }
+                for (let j = 0; j < BACK_COUNT; j++) {
+                    const n = parseInt(bet[FRONT_COUNT + j], 10);
+                    if (bet[FRONT_COUNT + j] && (isNaN(n) || n < 1 || n > 12)) {
+                        alert(`第 ${i+1} 注后区号码无效，请输入 01-12 之间的数字`);
+                        return;
+                    }
+                }
+            }
+
+            const results = compareBets();
+            displayResults(results);
+        });
+
+        
+        
+        
+        renderGrid();
+        updateCompareButton();
+    </script>
+
+</body>
+</html>

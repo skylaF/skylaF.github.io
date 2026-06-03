@@ -6,8 +6,15 @@
     <description>Recent content in Archives on Aunix Page</description>
     <generator>Hugo</generator>
     <language>zh</language>
-    <lastBuildDate>Mon, 01 Jun 2026 12:10:00 +0800</lastBuildDate>
+    <lastBuildDate>Thu, 04 Jun 2026 00:44:36 +0800</lastBuildDate>
     <atom:link href="http://localhost:1313/posts/index.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>大乐透识别工具</title>
+      <link>http://localhost:1313/posts/win/</link>
+      <pubDate>Thu, 04 Jun 2026 00:44:36 +0800</pubDate>
+      <guid>http://localhost:1313/posts/win/</guid>
+      <description>&lt;p&gt;上传图片识别大乐透中奖情况&lt;/p&gt;</description>
+    </item>
     <item>
       <title>焦虑过滤器</title>
       <link>http://localhost:1313/posts/anxiety-filter/</link>
